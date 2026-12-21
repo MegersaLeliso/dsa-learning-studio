@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSA Learning Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f5bd5'/><text x='16' y='21' font-size='14' font-family='monospace' font-weight='700' fill='white' text-anchor='middle'>O(n)</text></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">O(n)</span>DSA Learning Studio <small>Algorithms-1</small></div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><span id="progress-fill" style="width:0"></span></div>
+      <span id="progress-text"></span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <span class="status-pill" id="backend"><span class="dot"></span>Connecting…</span>
+    <button class="btn icon ghost" id="theme-btn" title="Toggle dark mode">☾</button>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <input class="input sidebar-search" id="search" type="search" placeholder="Search lessons and 220+ source files…" autocomplete="off">
+      <nav id="sidebar-nav"></nav>
+    </aside>
+    <main class="workspace"></main>
+  </div>
+  <script src="/static/core.js"></script>
+  <script src="/static/viz-bigo.js"></script>
+  <script src="/static/viz-linear.js"></script>
+  <script src="/static/viz-trees.js"></script>
+  <script src="/static/viz-hash.js"></script>
+  <script src="/static/viz-graph.js"></script>
+  <script src="/static/viz-sort.js"></script>
+  <script src="/static/viz-dp.js"></script>
+  <script src="/static/curriculum.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

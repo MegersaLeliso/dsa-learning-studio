@@ -1,4 +1,4 @@
-/* The guided learning path. Paths are relative to the repository root. */
+/* The guided learning path. Paths are relative to a williamfiset/algorithms checkout. */
 "use strict";
 
 const M = "//src/main/java/com/williamfiset/algorithms/";
@@ -75,7 +75,7 @@ const CURRICULUM = [
         tests: [T + "datastructures/stack:StackTest"],
         course: ["Stack Introduction", "Stack Implementation", "Stack Code"],
         explain: {
-          plain: "A stack only lets you touch the <b>top</b>: push adds on top, pop removes from the top, peek looks at it. The last thing you put in is the first thing you get out (LIFO). The repo has an array-backed version (ArrayStack), a linked-list version (ListStack), and a fixed-size int version (IntStack).",
+          plain: "A stack only lets you touch the <b>top</b>: push adds on top, pop removes from the top, peek looks at it. The last thing you put in is the first thing you get out (LIFO). The reference repo has an array-backed version (ArrayStack), a linked-list version (ListStack), and a fixed-size int version (IntStack).",
           analogy: "A stack of plates: you add and take plates only from the top.",
           how: ["Keep an array plus a size counter; the top is data[size-1].", "push: write at data[size] and increment size (double the array if full).", "pop: decrement size and return data[size].", "Try the <b>Check balance</b> demo: matching brackets is the classic stack problem."],
           complexity: [["push", "O(1)*", "*Amortized when the array doubles"], ["pop", "O(1)", ""], ["peek", "O(1)", ""], ["search", "O(n)", "Not what stacks are for"]],
@@ -206,7 +206,7 @@ const CURRICULUM = [
         explain: {
           plain: "A hash function turns a key into a number; <b>% capacity</b> turns that into a bucket index. Different keys can land in the same bucket (a <b>collision</b>). <b>Separate chaining</b> keeps a list per bucket. <b>Open addressing</b> probes other slots until it finds a free one. When the table gets too full (the load factor), it resizes and rehashes.",
           analogy: "A coat check: your ticket number tells the attendant exactly which hook to go to, with no searching.",
-          how: ["index = (key.hashCode() & 0x7FFFFFFF) % capacity.", "Chaining: scan the bucket's short list for the key.", "Linear probing: try offset, offset+P(1), offset+P(2)… The repo uses P(x) = 17·x.", "Deletes in open addressing leave a <b>tombstone</b> so later probes don't stop early.", "Resize when size / capacity exceeds the max load factor."],
+          how: ["index = (key.hashCode() & 0x7FFFFFFF) % capacity.", "Chaining: scan the bucket's short list for the key.", "Linear probing: try offset, offset+P(1), offset+P(2)… The reference repo uses P(x) = 17·x.", "Deletes in open addressing leave a <b>tombstone</b> so later probes don't stop early.", "Resize when size / capacity exceeds the max load factor."],
           complexity: [["get / put / remove (avg)", "O(1)", "With a good hash and a bounded load factor"], ["get / put / remove (worst)", "O(n)", "Everything collides"], ["resize", "O(n)", "Rare; amortized O(1)"], ["iterate in key order", "—", "Not supported: no ordering"]],
           space: "O(n)",
           when: ["Counting frequencies, deduplication, caches, memoization.", "Fast membership tests (HashSet).", "Any 'look it up by key' problem. Often the first tool to reach for."],
@@ -249,7 +249,7 @@ const CURRICULUM = [
         explain: {
           plain: "Greedy BFS for weighted graphs. Always expand the unvisited node with the smallest known distance. Because weights are non-negative, that distance can never improve later, so it's <b>final</b>. Then <b>relax</b> its outgoing edges.",
           analogy: "Water flooding a network of pipes from one source: it reaches each junction by the fastest route first.",
-          how: ["dist[start] = 0, all others ∞; put start in a priority queue.", "Poll the node with the smallest dist and mark it visited.", "For each edge (node → to, w): if dist[node] + w < dist[to], update dist[to] and prev[to].", "The repo uses an <b>indexed</b> priority queue with decreaseKey (the 'eager' version)."],
+          how: ["dist[start] = 0, all others ∞; put start in a priority queue.", "Poll the node with the smallest dist and mark it visited.", "For each edge (node → to, w): if dist[node] + w < dist[to], update dist[to] and prev[to].", "The reference repo uses an <b>indexed</b> priority queue with decreaseKey (the 'eager' version)."],
           complexity: [["with binary heap", "O(E log V)", ""], ["with D-ary heap", "O(E log_{E/V} V)", "See ...WithDHeap.java"], ["with array scan", "O(V²)", "Fine for dense graphs"]],
           space: "O(V)",
           when: ["Road maps, routing, any shortest path with non-negative costs.", "Use BFS if all weights are equal, Bellman-Ford if there are negative edges, Floyd-Warshall for all pairs."],
@@ -290,7 +290,7 @@ const CURRICULUM = [
         tests: [T + "search:InterpolationSearchTest"],
         course: [],
         explain: {
-          plain: "On <b>sorted</b> data, look at the middle element. If it's too small, the answer must be to the right; if it's too big, to the left. Discard half each time. The repo's BinarySearch.java applies the same idea to <b>real numbers</b>: it finds x where a monotonic function f(x) hits a target (e.g. √875).",
+          plain: "On <b>sorted</b> data, look at the middle element. If it's too small, the answer must be to the right; if it's too big, to the left. Discard half each time. The reference repo's BinarySearch.java applies the same idea to <b>real numbers</b>: it finds x where a monotonic function f(x) hits a target (e.g. √875).",
           analogy: "Guessing a number between 1 and 100 with 'higher/lower' hints. You never need more than 7 guesses.",
           how: ["lo = 0, hi = n - 1.", "mid = lo + (hi - lo) / 2 (avoids integer overflow).", "Compare and move lo or hi past mid.", "Stop when found, or when lo > hi."],
           complexity: [["search", "O(log n)", "~20 steps for a million items"], ["real-valued search", "O(log((hi−lo)/ε))", "BinarySearch.java"]],
@@ -328,7 +328,7 @@ const CURRICULUM = [
         explain: {
           plain: "Divide and conquer: split the array in half, recursively sort each half, then <b>merge</b> two sorted lists by repeatedly taking the smaller front element. There are log n levels of splitting, and each level does O(n) merging work.",
           analogy: "Two sorted piles of exam papers: you can merge them by always taking the top paper with the lower name.",
-          how: ["Base case: 0 or 1 elements are already sorted.", "Recurse on the left half and the right half.", "Merge with two pointers i1, i2 into a new array (the repo allocates new arrays)."],
+          how: ["Base case: 0 or 1 elements are already sorted.", "Recurse on the left half and the right half.", "Merge with two pointers i1, i2 into a new array (the reference repo allocates new arrays)."],
           complexity: [["best / average / worst", "O(n log n)", "Always"], ["merge step", "O(n)", ""]],
           space: "O(n)",
           when: ["When you need guaranteed O(n log n) and a <b>stable</b> sort.", "Sorting linked lists.", "External sorting (data too big for memory).", "Counting inversions."],
@@ -423,7 +423,7 @@ const CURRICULUM = [
         tests: [T + "dp:EditDistanceIterativeTest"],
         course: [],
         explain: {
-          plain: "dp[i][j] = cost to convert a[0..i) into b[0..j). Each cell takes the cheapest of three moves: <b>substitute/match</b> (diagonal), <b>delete</b> (from above), <b>insert</b> (from the left). The repo version lets each operation have its own cost.",
+          plain: "dp[i][j] = cost to convert a[0..i) into b[0..j). Each cell takes the cheapest of three moves: <b>substitute/match</b> (diagonal), <b>delete</b> (from above), <b>insert</b> (from the left). The reference repo version lets each operation have its own cost.",
           analogy: "Spell-checker suggestions: 'kitten' is 3 edits from 'sitting'.",
           how: ["dp[i][0] = i deletions; dp[0][j] = j insertions.", "dp[i][j] = min(diag + (same ? 0 : sub), up + del, left + ins).", "Compare the recursive (memoized) version with the iterative one in the code panel."],
           complexity: [["time", "O(n · m)", ""], ["space", "O(n · m)", "O(min(n, m)) with two rows"]],

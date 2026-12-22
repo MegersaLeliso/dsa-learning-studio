@@ -278,7 +278,7 @@ VIZ.hashtable = {
       } else {
         model = { cap: 7, threshold: Math.floor(7 * 0.65), size: 0, used: 0, keys: new Array(7).fill(undefined), vals: new Array(7).fill(undefined) };
         player.setPseudo(OPEN, "Linear probing");
-        player.load([fr(`HashTableLinearProbing starts with capacity 7 and load factor 0.65. On a collision it probes slot offset + P(x) for x = 1, 2, …, with P(x) = ${probeK === 17 ? "17·x in the repo" : "x (textbook)"}.`, null)]);
+        player.load([fr(`HashTableLinearProbing starts with capacity 7 and load factor 0.65. On a collision it probes slot offset + P(x) for x = 1, 2, …, with P(x) = ${probeK === 17 ? "17·x in the reference repo" : "x (textbook)"}.`, null)]);
       }
     };
     player.onReset();

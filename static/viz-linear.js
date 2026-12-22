@@ -269,7 +269,7 @@ VIZ.stack = {
     }
     player.onReset = () => {
       model = { data: [4, 9, undefined, undefined], size: 2, cap: 4 };
-      player.load([fr("An ArrayStack with capacity 4 (the repo starts at 16, smaller here so you can see it grow). Push a few values, then pop.", null)]);
+      player.load([fr("An ArrayStack with capacity 4 (the reference repo starts at 16, smaller here so you can see it grow). Push a few values, then pop.", null)]);
     };
     player.onReset();
     return player;

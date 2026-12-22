@@ -10,7 +10,10 @@ const state = {
   job: null,
   openModules: new Set(JSON.parse(localStorage.getItem("studio.open") || '["m1"]')),
 };
-const TEXTBOOK = "references/Algorithhms_4th_Edition_by_Robert_Sedgewick_Kevin_Wayne.pdf";
+const hasSource = () => Boolean(state.catalog && state.catalog.sourceAvailable);
+const sourceHint = () => (state.backend === "err"
+  ? "Run python3 server.py locally to use the Java source and Bazel panels."
+  : "Java source is optional and not installed. The README shows how to add it.");
 const LESSONS = CURRICULUM.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m })));
 const lessonById = new Map(LESSONS.map((l) => [l.id, l]));
 
@@ -24,7 +27,7 @@ async function boot() {
   renderSidebar();
   route();
   try {
-    const res = await fetch("/api/catalog");
+    const res = await fetch("api/catalog");
     if (!res.ok) throw new Error(res.statusText);
     state.catalog = await res.json();
     setBackend("ok");
@@ -44,9 +47,10 @@ function applyTheme(theme) {
 function setBackend(status, text) {
   state.backend = status;
   const pill = document.getElementById("backend");
-  const labels = { ok: "Backend connected", err: "Backend offline", busy: "Running Bazel…", connecting: "Connecting…" };
+  const labels = { ok: "Backend connected", err: "Playgrounds only", busy: "Running Bazel…", connecting: "Connecting…" };
   pill.replaceChildren(h("span", { class: "dot " + (status === "ok" ? "ok" : status === "busy" ? "busy" : status === "err" ? "err" : "") }), text || labels[status]);
-  if (state.catalog && status === "ok") pill.title = `${state.catalog.counts.algorithms} source files · ${state.catalog.counts.binaries} runnable targets · ${state.catalog.counts.tests} test targets`;
+  if (status === "ok" && state.catalog && !hasSource() && !text) pill.lastChild.textContent = "Playgrounds ready";
+  if (hasSource() && status === "ok") pill.title = `${state.catalog.counts.algorithms} source files · ${state.catalog.counts.binaries} runnable targets · ${state.catalog.counts.tests} test targets`;
 }
 
 function onKey(event) {
@@ -105,13 +109,13 @@ function renderSidebar() {
     const extra = moduleFiles(mod);
     if (extra.length) {
       list.append(h("li", null, h("details", { class: "explore-list" },
-        h("summary", null, `More in this repo (${extra.length})`),
+        h("summary", null, `More Java source (${extra.length})`),
         h("ul", null, extra.map((a) => h("li", null, h("button", { onclick: () => (location.hash = "#file/" + a.id) }, a.name)))))));
     }
     wrap.append(list);
     side.append(wrap);
   });
-  if (state.catalog) {
+  if (hasSource()) {
     const covered = CURRICULUM.flatMap((m) => m.packages);
     const rest = new Map();
     for (const a of state.catalog.algorithms) {
@@ -231,15 +235,16 @@ function buildConceptCard(lesson) {
   if (lesson.course && lesson.course.length) {
     body.append(h("h4", null, "Matching course videos"), h("ul", null, lesson.course.map((c) => h("li", null, c))));
   }
-  body.append(h("h4", null, "Slides & references in this repo"));
-  body.append(resourceList(lesson.slides, lesson.files));
+  const resources = resourceList(lesson.slides, lesson.files);
+  if (resources) body.append(h("h4", null, "Slides"), resources);
   return h("section", { class: "card", id: "concept-card" }, h("div", { class: "card-head" }, h("span", { class: "card-title" }, "Concept breakdown")), body);
 }
 
 function resourceList(slides, files) {
-  const known = state.catalog ? new Set(state.catalog.resources.map((r) => r.id)) : null;
-  let list = slides.filter((s) => !known || known.has(s));
-  if (!list.length && state.catalog) {
+  if (!hasSource()) return null;
+  const known = new Set(state.catalog.resources.map((r) => r.id));
+  let list = slides.filter((s) => known.has(s));
+  if (!list.length) {
     const related = new Set();
     for (const f of files) {
       const a = state.catalog.algorithms.find((x) => x.id === f);
@@ -247,13 +252,13 @@ function resourceList(slides, files) {
     }
     list = [...related].slice(0, 3);
   }
-  list = list.concat([TEXTBOOK].filter((t) => !known || known.has(t)));
+  if (!list.length) return null;
   return h("ul", { class: "resource-list" }, list.map((path) => {
     const ext = path.split(".").pop().toUpperCase();
     const label = path.split("/").pop().replace(/\.(pdf|key|pptx)$/i, "").replace(/_/g, " ");
     const note = ext === "KEY" ? "Keynote: downloads" : ext === "PPTX" ? "PowerPoint: downloads" : "opens in a new tab";
-    return h("li", null, h("a", { href: "/api/file?path=" + encodeURIComponent(path), target: "_blank", rel: "noopener", title: path + " (" + note + ")" },
-      h("span", { class: "kind" }, ext), path === TEXTBOOK ? "Textbook: Algorithms, 4th ed. (Sedgewick & Wayne)" : label,
+    return h("li", null, h("a", { href: "api/file?path=" + encodeURIComponent(path), target: "_blank", rel: "noopener", title: path + " (" + note + ")" },
+      h("span", { class: "kind" }, ext), label,
       h("span", { class: "where" }, path.split("/").slice(0, -1).join("/"))));
   }));
 }
@@ -289,27 +294,30 @@ function buildCodeCard(files) {
   async function show(path) {
     [...tabs.children].forEach((t) => t.classList.toggle("on", t.dataset.path === path));
     pathEl.textContent = path;
+    if (state.backend !== "connecting" && !hasSource()) { wrap.replaceChildren(h("div", { class: "empty-state" }, sourceHint())); return; }
     wrap.replaceChildren(h("div", { class: "empty-state" }, "Loading…"));
     try {
       if (!cache.has(path)) {
-        const res = await fetch("/api/file?path=" + encodeURIComponent(path));
+        const res = await fetch("api/file?path=" + encodeURIComponent(path));
         if (!res.ok) throw new Error(res.status === 404 ? "File not found in this checkout." : res.statusText);
         cache.set(path, await res.text());
       }
       const lines = highlightJava(cache.get(path));
       wrap.replaceChildren(h("pre", { class: "code", html: lines.map((l) => `<span class="ln">${l || " "}</span>`).join("") }));
     } catch (err) {
-      wrap.replaceChildren(h("div", { class: "empty-state" }, state.backend === "err" ? "Start the backend (python3 dashboard/server.py) to load source code." : "Could not load file: " + err.message));
+      wrap.replaceChildren(h("div", { class: "empty-state" }, state.backend !== "connecting" && !hasSource() ? sourceHint() : "Could not load file: " + err.message));
     }
   }
   files.forEach((f) => tabs.append(h("button", { class: "file-tab", "data-path": f, onclick: () => show(f) }, f.split("/").pop())));
+  card._reload = () => show(files[0]);
+  card.id = "code-card";
   show(files[0]);
   return card;
 }
 
 /* ---------------------------- run panel ---------------------------- */
 function resolveTargets(files, targets = [], tests = []) {
-  if (!state.catalog) return { bins: targets, tests };
+  if (!hasSource()) return { bins: targets, tests };
   const binSet = new Set(state.catalog.binaries.map((b) => b.label));
   const testSet = new Set(state.catalog.tests.map((t) => t.label));
   const bins = new Set(targets.filter((t) => binSet.has(t)));
@@ -338,17 +346,17 @@ function fillRunCard(card) {
   const testSel = h("select", { class: "select" }, ts.map((t) => h("option", { value: t }, short(t))));
   const stdin = h("textarea", { class: "input", rows: 2, placeholder: "Optional stdin for the program", style: { width: "100%", marginBottom: "10px" } });
   const status = h("div", { class: "job-status" });
-  const out = h("pre", { class: "console" }, h("span", { class: "dim" }, state.backend === "err"
-    ? "Backend offline. Start it with:\n  python3 dashboard/server.py"
+  const out = h("pre", { class: "console" }, h("span", { class: "dim" }, state.backend !== "connecting" && !hasSource()
+    ? sourceHint()
     : "Output from Bazel appears here.\n\nTip: the first build downloads and compiles dependencies, which can take a minute. After that, runs are quick."));
-  const runBtn = h("button", { class: "btn primary", disabled: !bins.length || state.backend !== "ok", onclick: () => startJob({ kind: "run", target: binSel.value, input: stdin.value }, status, out, buttons) }, "▶ Run main()");
-  const testBtn = h("button", { class: "btn", disabled: !ts.length || state.backend !== "ok", onclick: () => startJob({ kind: "test-target", target: testSel.value }, status, out, buttons) }, "✓ Run test");
+  const runBtn = h("button", { class: "btn primary", disabled: !bins.length || !hasSource() || state.backend !== "ok", onclick: () => startJob({ kind: "run", target: binSel.value, input: stdin.value }, status, out, buttons) }, "▶ Run main()");
+  const testBtn = h("button", { class: "btn", disabled: !ts.length || !hasSource() || state.backend !== "ok", onclick: () => startJob({ kind: "test-target", target: testSel.value }, status, out, buttons) }, "✓ Run test");
   const buttons = [runBtn, testBtn];
   card.replaceChildren(
     h("div", { class: "card-head" }, h("span", { class: "card-title" }, "Run the real code"), h("span", { class: "spacer" }), h("span", { class: "card-sub" }, "bazel run / bazel test")),
     h("div", { class: "card-body" },
       h("div", { class: "run-label" }, "Program (main method)"),
-      bins.length ? h("div", { class: "run-row" }, binSel, runBtn) : h("div", { class: "note", style: { marginBottom: "10px" } }, "No runnable main() target for this topic. Use the tests below."),
+      bins.length ? h("div", { class: "run-row" }, binSel, runBtn) : h("div", { class: "note", style: { marginBottom: "10px" } }, "No runnable main() target for this topic."),
       bins.length ? stdin : null,
       h("div", { class: "run-label" }, "Unit tests"),
       ts.length ? h("div", { class: "run-row" }, testSel, testBtn) : h("div", { class: "note", style: { marginBottom: "10px" } }, "No test target for this topic yet."),
@@ -361,14 +369,14 @@ async function startJob(body, status, out, buttons) {
   status.replaceChildren(h("span", { class: "dot busy" }), "Queued");
   setBackend("busy");
   try {
-    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch("api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
     const id = data.id;
     const started = Date.now();
     for (;;) {
       await new Promise((r) => setTimeout(r, 600));
-      const jr = await fetch("/api/job?id=" + encodeURIComponent(id));
+      const jr = await fetch("api/job?id=" + encodeURIComponent(id));
       const job = await jr.json();
       if (!jr.ok) throw new Error(job.error || "Job lost");
       const atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
@@ -419,20 +427,20 @@ async function renderFile(path) {
   ws.replaceChildren(head, h("div", { class: "grid" }, h("div", { class: "col" }, buildCodeCard([path])), h("div", { class: "col" }, concept, buildRunCard([path], [], []))));
   document.title = `${name} · DSA Learning Studio`;
   try {
-    const res = await fetch("/api/file?path=" + encodeURIComponent(path));
+    const res = await fetch("api/file?path=" + encodeURIComponent(path));
     const text = await res.text();
     const doc = (text.match(/\/\*\*?([\s\S]*?)\*\//) || [])[1];
     const cleaned = doc ? doc.split("\n").map((l) => l.replace(/^\s*\*\s?/, "")).filter((l) => !/^@author|^<p>$/.test(l.trim())).join("\n").replace(/<\/?p>/g, "").trim() : "";
     const big = [...text.matchAll(/(?:Time|Space)?\s*Complexity\s*[:\-]?\s*(O\([^)]*\)[^\n]*)/gi)].map((m) => m[0].trim()).slice(0, 4);
-    about.replaceChildren(
+    about.replaceChildren(...[
       h("h4", null, "What the source says"),
       cleaned ? h("p", { style: { whiteSpace: "pre-wrap" } }, cleaned) : h("p", { class: "muted" }, "No header comment in this file."),
       big.length ? h("h4", null, "Complexity notes found in the code") : null,
       big.length ? h("ul", null, big.map((b) => h("li", null, h("code", null, b)))) : null,
-      h("h4", null, "Slides & references"),
-      resourceList([], [path]));
+      resourceList([], [path]),
+    ].filter(Boolean));
   } catch {
-    about.replaceChildren(h("p", { class: "muted" }, "Start the backend to see file details."));
+    about.replaceChildren(h("p", { class: "muted" }, sourceHint()));
   }
 }
 
@@ -440,6 +448,8 @@ function refreshSidePanels() {
   // catalog arrived after first render: refresh panels that depend on it
   const run = document.getElementById("run-card");
   if (run && run._args) fillRunCard(run);
+  const code = document.getElementById("code-card");
+  if (code && !hasSource()) code._reload();
   if (state.current) {
     const old = document.getElementById("concept-card");
     if (old) old.replaceWith(buildConceptCard(state.current));

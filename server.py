@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""DSA Learning Studio: a local, dependency-free learning dashboard for this repository."""
+"""DSA Learning Studio: a local, dependency-free dashboard for learning data structures and algorithms."""
 
 import json
 import mimetypes
+import os
 import queue
 import re
 import subprocess
@@ -14,13 +15,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 
-ROOT = Path(__file__).resolve().parents[1]
-MAIN_DIR = ROOT / "src/main/java/com/williamfiset/algorithms"
-TEST_DIR = ROOT / "src/test/java/com/williamfiset/algorithms"
-SLIDES_DIR = ROOT / "slides"
-REFERENCES_DIR = ROOT / "references"
-INDEX_FILE = Path(__file__).resolve().parent / "index.html"
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+APP_DIR = Path(__file__).resolve().parent
+INDEX_FILE = APP_DIR / "index.html"
+STATIC_DIR = APP_DIR / "static"
+DEFAULT_ALGORITHMS_DIR = APP_DIR / "algorithms"
 STATIC_TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -39,6 +37,20 @@ jobs_lock = threading.Lock()
 active_job = None
 catalog_cache = None
 catalog_lock = threading.Lock()
+
+
+def set_algorithms_dir(path):
+    """Point the catalog at an optional checkout of williamfiset/algorithms."""
+    global ROOT, MAIN_DIR, SLIDES_DIR, REFERENCES_DIR, catalog_cache
+    ROOT = Path(path).expanduser().resolve()
+    MAIN_DIR = ROOT / "src/main/java/com/williamfiset/algorithms"
+    SLIDES_DIR = ROOT / "slides"
+    REFERENCES_DIR = ROOT / "references"
+    with catalog_lock:
+        catalog_cache = None
+
+
+set_algorithms_dir(os.environ.get("ALGORITHMS_DIR") or DEFAULT_ALGORITHMS_DIR)
 
 
 def read_rule_blocks(text):
@@ -270,6 +282,7 @@ def build_catalog():
     tests.sort(key=lambda test: test["label"].lower())
     algorithms.sort(key=lambda algorithm: (algorithm["category"], algorithm["name"].lower()))
     catalog = {
+        "sourceAvailable": bool(algorithms),
         "algorithms": algorithms,
         "binaries": binaries,
         "tests": tests,
@@ -387,6 +400,8 @@ def run_job(job_id, command, input_text, timeout):
 def start_job(kind, target=None, input_text=""):
     global active_job
     catalog = get_catalog()
+    if not catalog["sourceAvailable"]:
+        raise ValueError("The algorithms checkout is not installed. See the README.")
     if kind == "build":
         command = ["bazel", "build", "//src/main/..."]
         label = "Build all main targets"
@@ -562,9 +577,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--algorithms",
+        metavar="DIR",
+        help="checkout of williamfiset/algorithms (default: $ALGORITHMS_DIR or ./algorithms)",
+    )
     arguments = parser.parse_args()
+    if arguments.algorithms:
+        set_algorithms_dir(arguments.algorithms)
     server = ThreadingHTTPServer((arguments.host, arguments.port), DashboardHandler)
     print("DSA Learning Studio: http://%s:%d/" % (arguments.host, arguments.port), flush=True)
+    if get_catalog()["sourceAvailable"]:
+        print("Java source: %s" % ROOT, flush=True)
+    else:
+        print("Java source not found in %s; lessons and playgrounds still work." % ROOT, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

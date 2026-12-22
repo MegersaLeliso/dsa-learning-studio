@@ -178,7 +178,7 @@ VIZ.sorting = {
         (function qs(lo, hi, depth) {
           if (lo >= hi) { if (lo === hi) sortedSet.add(lo); return; }
           const pivot = a[lo];
-          F(`Partition [${lo}..${hi}] around pivot <b>${pivot}</b> (the first element, as in the repo's Hoare scheme).`, [1, 2, 6, 7, 8], { [lo]: "pointer" }, { range: [lo, hi], vars: { depth, pivot } });
+          F(`Partition [${lo}..${hi}] around pivot <b>${pivot}</b> (the first element, as in the reference repo's Hoare scheme).`, [1, 2, 6, 7, 8], { [lo]: "pointer" }, { range: [lo, hi], vars: { depth, pivot } });
           let i = lo - 1, j = hi + 1, p;
           for (;;) {
             do { i++; C.cmp++; } while (a[i] < pivot);
@@ -324,7 +324,7 @@ VIZ.bsearch = {
       const rows = [];
       const EPS = 1e-8;
       let mid;
-      frames.push({ state: { mode: "real", lo, hi, lo0, hi0, rows: [], target }, msg: `The repo's version searches over <b>real numbers</b>: find x in [${lo}, ${hi}] with f(x) = x² = ${target}. Since f is increasing, we can halve the interval each step.`, line: 0, vars: { lo, hi } });
+      frames.push({ state: { mode: "real", lo, hi, lo0, hi0, rows: [], target }, msg: `The reference repo's version searches over <b>real numbers</b>: find x in [${lo}, ${hi}] with f(x) = x² = ${target}. Since f is increasing, we can halve the interval each step.`, line: 0, vars: { lo, hi } });
       let iter = 0;
       do {
         mid = (hi + lo) / 2;

@@ -4,6 +4,9 @@ An interactive, dependency-free dashboard for learning data structures and
 algorithms. Step through each algorithm with your own input and watch the
 pseudocode, variables, and data structure change together.
 
+**[Live demo](https://megersaleliso.github.io/dsa-learning-studio/)**: all lessons and playgrounds.
+The Java source and run panels need the local server.
+
 ## Run it
 
 ```bash
@@ -64,3 +67,7 @@ the checkout, never arbitrary shell commands.
 Several visualizers and their pseudocode are modelled on the Java implementations
 in [williamfiset/algorithms](https://github.com/williamfiset/algorithms) (MIT).
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE)
